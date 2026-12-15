@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Rooms &amp; Suites | The Aurelia Grand{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <p class="section-kicker">Accommodations</p>
+        <h1>Rooms &amp; Live Availability</h1>
+      </div>
+      <a href="{% url 'concierge_page' %}" class="btn btn-gold btn-sm">Ask AI Concierge</a>
+    </div>
+
+    <div class="card filter-card">
+      <form method="get" action="{% url 'rooms_list' %}" class="inline-filter-form" id="roomFilterForm">
+        <div class="form-group">
+          <label for="filterCheckIn">Check-in</label>
+          <input type="date" id="filterCheckIn" name="check_in" value="{{ check_in }}" min="{{ today }}" required>
+        </div>
+        <div class="form-group">
+          <label for="filterCheckOut">Check-out</label>
+          <input type="date" id="filterCheckOut" name="check_out" value="{{ check_out }}" min="{{ today }}" required>
+        </div>
+        <div class="form-group">
+          <label for="filterGuests">Guests</label>
+          <input type="number" id="filterGuests" name="guests" min="1" max="6" value="{{ guests }}">
+        </div>
+        <div class="form-group">
+          <label for="filterCategory">Category</label>
+          <select id="filterCategory" name="category">
+            <option value="">All Categories</option>
+            {% for cat in categories %}
+              <option value="{{ cat.slug }}" {% if selected_category == cat.slug %}selected{% endif %}>{{ cat.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <button type="submit" class="btn btn-navy">Check Availability</button>
+      </form>
+      {% if error_message %}
+        <p class="form-errors">{{ error_message }}</p>
+      {% endif %}
+    </div>
+
+    {% if availability_results is not None %}
+      <div class="availability-results">
+        <h2>Available Rooms ({{ availability_results|length }} found)</h2>
+        {% if availability_results %}
+          <div class="cards-grid three-col">
+            {% for room in availability_results %}
+              <article class="card">
+                <div class="meta-line">
+                  <span>Room #{{ room.room_number }}</span>
+                  <span>&middot;</span>
+                  <span>Floor {{ room.floor }}</span>
+                  <span>&middot;</span>
+                  <span>{{ room.view_type }}</span>
+                </div>
+                <h3>{{ room.category }}</h3>
+                <p class="card-text">{{ room.description }}</p>
+                <p class="muted-small">Max {{ room.max_capacity }} guests &middot; {{ room.size_sqft }} sq ft</p>
+                <div class="card-footer-row">
+                  <div>
+                    <strong class="price-tag">INR {{ room.total_price|floatformat:0 }}</strong>
+                    <div class="muted-small">{{ room.nights }} night(s) &middot; INR {{ room.price_per_night|floatformat:0 }}/night</div>
+                  </div>
+                  {% if user.is_authenticated %}
+                    <button
+                      type="button"
+                      class="btn btn-navy btn-sm js-quick-book"
+                      data-room-id="{{ room.room_id }}"
+                      data-room-type="{{ room.category }}"
+                      data-check-in="{{ check_in }}"
+                      data-check-out="{{ check_out }}"
+                      data-guests="{{ guests }}"
+                    >
+                      Book Now
+                    </button>
+                  {% else %}
+                    <a href="{% url 'login' %}?next={% url 'bookings_page' %}" class="btn btn-navy btn-sm">Sign In to Book</a>
+                  {% endif %}
+                </div>
+              </article>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="card empty-state">
+            <p>No rooms are available for those exact dates and criteria. Try adjusting your dates or room category.</p>
+          </div>
+        {% endif %}
+      </div>
+    {% endif %}
+
+    <div class="section-header" style="margin-top: 2.5rem;">
+      <h2>All Room Categories</h2>
+    </div>
+    <div class="cards-grid three-col">
+      {% for cat in categories %}
+        <article class="card room-card">
+          <div class="room-visual" data-category="{{ cat.slug }}">
+            <span class="room-visual-label">{{ cat.name }}</span>
+          </div>
+          <div class="card-body">
+            <div class="meta-line">
+              <span>Up to {{ cat.max_capacity }} guests</span>
+              <span>&middot;</span>
+              <span>{{ cat.size_sqft }} sq ft</span>
+            </div>
+            <h3>{{ cat.name }}</h3>
+            <p class="card-text">{{ cat.description }}</p>
+            <p class="muted-small">Amenities: {{ cat.amenities }}</p>
+            <div class="card-footer-row">
+              <strong class="price-tag">INR {{ cat.base_price_per_night|floatformat:0 }} <span>/ night</span></strong>
+              <a href="{% url 'bookings_page' %}?category={{ cat.slug }}" class="btn btn-outline-navy btn-sm">Reserve</a>
+            </div>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+  <script src="{% static 'js/booking.js' %}"></script>
+{% endblock %}

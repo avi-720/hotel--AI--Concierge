@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Guest Service Requests | The Aurelia Grand{% endblock %}
+
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <p class="section-kicker">Housekeeping &amp; In-Room Services</p>
+        <h1>Guest Service Requests</h1>
+      </div>
+      <a href="{% url 'concierge_page' %}" class="btn btn-gold btn-sm">Request via AI Concierge</a>
+    </div>
+
+    <div class="two-pane-grid">
+      <div class="card">
+        <h2>Submit a Service Request</h2>
+        <form id="guestRequestForm" class="stack-form">
+          {% csrf_token %}
+          <div class="form-group">
+            <label for="reqRoomOrBooking">Room Number or Booking Reference</label>
+            <input
+              type="text"
+              id="reqRoomOrBooking"
+              name="room_number"
+              placeholder="e.g. 101 or HC-2026-1025"
+              value="{% if active_bookings %}{{ active_bookings.0.room.room_number }}{% endif %}"
+              required
+            >
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="reqType">Service Type</label>
+              <select id="reqType" name="request_type">
+                {% for value, label in request_types %}
+                  <option value="{{ value }}">{{ label }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="reqPriority">Priority</label>
+              <select id="reqPriority" name="priority">
+                {% for value, label in priorities %}
+                  <option value="{{ value }}" {% if value == 'normal' %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="reqDescription">Request Details</label>
+            <textarea id="reqDescription" name="description" rows="3" placeholder="Describe what you need (e.g. 2 fresh bath towels and bottled water)..." required></textarea>
+          </div>
+
+          <div id="requestFeedback" class="feedback-banner" hidden></div>
+          <button type="submit" class="btn btn-navy btn-full">Submit Service Request</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>Your Service Requests</h2>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Request ID</th>
+                <th>Room</th>
+                <th>Type</th>
+                <th>Description</th>
+                <th>Status</th>
+                <th>Created</th>
+              </tr>
+            </thead>
+            <tbody id="requestsTableBody">
+              {% for req in guest_requests %}
+                <tr>
+                  <td class="mono">{{ req.request_id }}</td>
+                  <td class="mono">{{ req.room_number }}</td>
+                  <td>{{ req.get_request_type_display }}</td>
+                  <td>{{ req.description }}</td>
+                  <td><span class="status-text status-{{ req.status }}">{{ req.get_status_display }}</span></td>
+                  <td class="mono">{{ req.created_at|date:"Y-m-d H:i" }}</td>
+                </tr>
+              {% empty %}
+                <tr id="emptyRequestsRow">
+                  <td colspan="6" class="muted-text">No service requests submitted yet.</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+  <script src="{% static 'js/dashboard.js' %}"></script>
+{% endblock %}

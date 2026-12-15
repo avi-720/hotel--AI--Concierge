@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Reservations &amp; Booking | The Aurelia Grand{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <p class="section-kicker">Reservations</p>
+        <h1>Book a Room &amp; Manage Stays</h1>
+      </div>
+      <a href="{% url 'concierge_page' %}" class="btn btn-gold btn-sm">Book via AI Concierge</a>
+    </div>
+
+    <div class="two-pane-grid">
+      <div class="card">
+        <h2>New Reservation</h2>
+        <p class="muted-text">Check live availability and lock in your confirmed reservation.</p>
+        <form id="bookingForm" class="stack-form">
+          {% csrf_token %}
+          <div class="form-row">
+            <div class="form-group">
+              <label for="bookCheckIn">Check-in Date</label>
+              <input type="date" id="bookCheckIn" name="check_in" value="{{ default_check_in }}" min="{{ min_date }}" required>
+            </div>
+            <div class="form-group">
+              <label for="bookCheckOut">Check-out Date</label>
+              <input type="date" id="bookCheckOut" name="check_out" value="{{ default_check_out }}" min="{{ min_date }}" required>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="bookGuests">Guests</label>
+              <input type="number" id="bookGuests" name="guests" min="1" max="4" value="2" required>
+            </div>
+            <div class="form-group">
+              <label for="bookRoomType">Room Category</label>
+              <select id="bookRoomType" name="room_type">
+                {% for cat in categories %}
+                  <option value="{{ cat.name }}">{{ cat.name }} (INR {{ cat.base_price_per_night|floatformat:0 }}/night)</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="bookSpecialRequests">Special Requests (Optional)</label>
+            <textarea id="bookSpecialRequests" name="special_requests" rows="2" placeholder="High floor, early check-in, airport pickup..."></textarea>
+          </div>
+
+          <div id="availabilityPreview" class="availability-box" hidden></div>
+          <div id="bookingFeedback" class="feedback-banner" hidden></div>
+
+          <div class="cta-row">
+            <button type="button" id="checkAvailabilityBtn" class="btn btn-outline-navy">Check Availability</button>
+            <button type="submit" id="confirmBookingBtn" class="btn btn-navy">Confirm Reservation</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>Your Reservations</h2>
+        <div id="bookingsTableContainer">
+          {% if bookings %}
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Reference</th>
+                    <th>Room</th>
+                    <th>Dates</th>
+                    <th>Total</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="bookingsTableBody">
+                  {% for b in bookings %}
+                    <tr data-ref="{{ b.booking_reference }}">
+                      <td class="mono">{{ b.booking_reference }}</td>
+                      <td>{{ b.room.category.name }} (#{{ b.room.room_number }})</td>
+                      <td class="mono">{{ b.check_in }} &rarr; {{ b.check_out }}</td>
+                      <td class="mono">INR {{ b.total_price|floatformat:0 }}</td>
+                      <td><span class="status-text status-{{ b.status }}">{{ b.get_status_display }}</span></td>
+                      <td>
+                        {% if b.status == 'confirmed' %}
+                          <button type="button" class="btn btn-danger-outline btn-xs js-cancel-booking" data-ref="{{ b.booking_reference }}">Cancel</button>
+                        {% else %}
+                          <span class="muted-small">&mdash;</span>
+                        {% endif %}
+                      </td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% else %}
+            <p class="muted-text" id="noBookingsMsg">You have no bookings yet. Use the form to create your first reservation.</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+  <script src="{% static 'js/booking.js' %}"></script>
+{% endblock %}

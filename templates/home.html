@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}The Aurelia Grand | Luxury Stay &amp; 24/7 AI Concierge{% endblock %}
+
+{% block content %}
+<section class="hero-section">
+  <div class="container hero-grid">
+    <div class="hero-content">
+      <p class="hero-kicker">Nashik, Maharashtra &middot; 24/7 Virtual Reception</p>
+      <h1 class="hero-title">Refined Hospitality, Guided by Your Personal AI Concierge</h1>
+      <p class="hero-subtitle">
+        Reserve curated suites overlooking the Sahyadri hills, submit instant housekeeping or dining requests,
+        and explore Nashik's finest vineyards and heritage landmarks through natural conversation.
+      </p>
+      <div class="hero-cta-group">
+        <a href="{% url 'concierge_page' %}" class="btn btn-gold">Chat with AI Concierge</a>
+        <a href="{% url 'rooms_list' %}" class="btn btn-outline-light">Explore Rooms</a>
+      </div>
+    </div>
+    <div class="hero-card">
+      <h2>Check Availability</h2>
+      <p class="muted-text">Real-time MySQL room inventory &amp; instant rate calculation.</p>
+      <form id="homeAvailabilityForm" class="stack-form" action="{% url 'rooms_list' %}" method="get">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="homeCheckIn">Check-in</label>
+            <input type="date" id="homeCheckIn" name="check_in" value="{{ default_check_in }}" min="{{ min_date }}" required>
+          </div>
+          <div class="form-group">
+            <label for="homeCheckOut">Check-out</label>
+            <input type="date" id="homeCheckOut" name="check_out" value="{{ default_check_out }}" min="{{ min_date }}" required>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="homeGuests">Guests</label>
+            <select id="homeGuests" name="guests">
+              <option value="1">1 Guest</option>
+              <option value="2" selected>2 Guests</option>
+              <option value="3">3 Guests</option>
+              <option value="4">4 Guests</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="homeCategory">Category</label>
+            <select id="homeCategory" name="category">
+              <option value="">All Categories</option>
+              <option value="Standard">Standard Room</option>
+              <option value="Deluxe">Deluxe Room</option>
+              <option value="Premium">Premium Room</option>
+            </select>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-navy btn-full">Search Available Suites</button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <p class="section-kicker">Accommodations</p>
+        <h2>Featured Rooms &amp; Suites</h2>
+      </div>
+      <a href="{% url 'rooms_list' %}" class="text-link">View all rooms &rarr;</a>
+    </div>
+
+    <div class="cards-grid three-col">
+      {% for cat in featured_categories %}
+        <article class="card room-card">
+          <div class="room-visual" data-category="{{ cat.slug }}">
+            <span class="room-visual-label">{{ cat.name }}</span>
+          </div>
+          <div class="card-body">
+            <div class="meta-line">
+              <span>Up to {{ cat.max_capacity }} guests</span>
+              <span>&middot;</span>
+              <span>{{ cat.size_sqft }} sq ft</span>
+            </div>
+            <h3>{{ cat.name }}</h3>
+            <p class="card-text">{{ cat.description }}</p>
+            <div class="card-footer-row">
+              <strong class="price-tag">INR {{ cat.base_price_per_night|floatformat:0 }} <span>/ night</span></strong>
+              <a href="{% url 'rooms_list' %}?category={{ cat.slug }}" class="btn btn-navy btn-sm">Reserve</a>
+            </div>
+          </div>
+        </article>
+      {% empty %}
+        <div class="empty-state">
+          <p>Run <code>python manage.py seed_hotel_data</code> to populate featured room categories.</p>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section section-tinted">
+  <div class="container">
+    <div class="split-banner">
+      <div>
+        <p class="section-kicker">24/7 Google ADK Assistant</p>
+        <h2>Meet Your Virtual Hotel Receptionist</h2>
+        <p class="lead-copy">
+          Ask in plain English to check room availability, book or cancel a reservation, request extra towels or
+          housekeeping, verify breakfast hours, or plan a vineyard afternoon in Nashik. Every action executes directly
+          against our verified reservation and service desk database.
+        </p>
+        <div class="cta-row">
+          <a href="{% url 'concierge_page' %}" class="btn btn-navy">Chat with AI Concierge</a>
+          {% if not user.is_authenticated %}
+            <a href="{% url 'register' %}" class="btn btn-outline-navy">Register Guest Account</a>
+          {% endif %}
+        </div>
+      </div>
+      <div class="concierge-preview-card">
+        <h3>What the AI Concierge Can Do</h3>
+        <ul class="clean-list">
+          <li>Real-time room availability &amp; confirmed bookings with unique references</li>
+          <li>Instant room service, extra towels, water, and housekeeping dispatch</li>
+          <li>Live tracking of your service request statuses</li>
+          <li>Hotel policy answers (Wi-Fi, breakfast, check-in, valet parking)</li>
+          <li>Curated Nashik local guide recommendations</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <p class="section-kicker">Hotel Amenities &amp; Policies</p>
+        <h2>Everything Prepared for Your Stay</h2>
+      </div>
+    </div>
+    <div class="cards-grid three-col">
+      {% for info in hotel_info_items %}
+        <article class="card info-card">
+          <h3>{{ info.title }}</h3>
+          <p class="card-text">{{ info.summary }}</p>
+          <p class="meta-line">{{ info.hours_or_details }} &middot; {{ info.location_in_hotel }}</p>
+        </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section section-tinted">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <p class="section-kicker">Sample Hotel Guide &middot; Nashik, Maharashtra</p>
+        <h2>Local Attractions Preview</h2>
+      </div>
+    </div>
+    <div class="cards-grid two-col">
+      {% for rec in recommendations %}
+        <article class="card">
+          <div class="meta-line">
+            <span>{{ rec.get_category_display }}</span>
+            <span>&middot;</span>
+            <span>{{ rec.distance_from_hotel }}</span>
+            {% if rec.is_sample_content %}
+              <span>&middot; Sample Hotel Content</span>
+            {% endif %}
+          </div>
+          <h3>{{ rec.name }}</h3>
+          <p class="card-text">{{ rec.description }}</p>
+          <p class="muted-small">Highlights: {{ rec.highlights }}</p>
+        </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

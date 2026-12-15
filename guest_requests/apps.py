@@ -1,0 +1,7 @@
+from django.apps import AppConfig
+
+
+class GuestRequestsConfig(AppConfig):
+    default_auto_field = "django.db.models.BigAutoField"
+    name = "guest_requests"
+    verbose_name = "Guest Service Requests"

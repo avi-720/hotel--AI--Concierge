@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}AI Hotel Concierge | The Aurelia Grand{% endblock %}
+
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'css/chat.css' %}">
+{% endblock %}
+
+{% block content %}
+<section class="section chat-section">
+  <div class="container chat-layout">
+    <aside class="chat-sidebar card">
+      <p class="section-kicker">24/7 Google ADK Concierge</p>
+      <h2>Suggested Prompts</h2>
+      <p class="muted-text">Click a prompt to start or continue your conversation.</p>
+      <div class="prompt-list" id="suggestedPrompts">
+        {% for prompt in suggested_prompts %}
+          <button type="button" class="prompt-btn js-prompt-btn" data-prompt="{{ prompt }}">{{ prompt }}</button>
+        {% endfor %}
+      </div>
+
+      <div class="sidebar-divider"></div>
+      <div class="sidebar-actions">
+        <button type="button" id="clearChatBtn" class="btn btn-outline-navy btn-full btn-sm">Clear Conversation</button>
+        {% if not user.is_authenticated %}
+          <a href="{% url 'login' %}?next={% url 'concierge_page' %}" class="btn btn-gold btn-full btn-sm">Sign In for Bookings</a>
+        {% endif %}
+      </div>
+    </aside>
+
+    <div class="chat-panel card">
+      <div class="chat-header">
+        <div>
+          <h1>AI Hotel Concierge</h1>
+          <p class="muted-small">
+            {% if user.is_authenticated %}
+              Signed in as {{ user.get_full_name|default:user.username }}
+            {% else %}
+              Guest Visitor Mode &middot; Sign in to confirm bookings or room service
+            {% endif %}
+          </p>
+        </div>
+      </div>
+
+      <div class="chat-messages" id="chatMessages" aria-live="polite">
+        <div class="chat-bubble bubble-assistant">
+          <div class="bubble-author">Concierge</div>
+          <div class="bubble-text">
+            Good day and welcome to The Aurelia Grand, Nashik. I am your 24/7 AI Concierge. How may I assist you with room reservations, in-room service requests, hotel information, or local sightseeing today?
+          </div>
+        </div>
+        {% for msg in chat_history %}
+          <div class="chat-bubble {% if msg.role == 'user' %}bubble-user{% else %}bubble-assistant{% endif %}">
+            <div class="bubble-author">{% if msg.role == 'user' %}You{% else %}Concierge{% endif %}</div>
+            <div class="bubble-text">{{ msg.text|linebreaksbr }}</div>
+          </div>
+        {% endfor %}
+      </div>
+
+      <div class="typing-indicator" id="typingIndicator" hidden>
+        <span>Concierge is checking hotel systems...</span>
+      </div>
+
+      <div class="chat-error" id="chatError" hidden></div>
+
+      <form id="chatForm" class="chat-input-bar">
+        {% csrf_token %}
+        <input
+          type="text"
+          id="chatInput"
+          name="message"
+          placeholder="Ask about rooms, breakfast hours, towels for room 101, or Nashik attractions..."
+          autocomplete="off"
+          required
+        >
+        <button type="submit" id="sendChatBtn" class="btn btn-navy">Send</button>
+      </form>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+  <script src="{% static 'js/chat.js' %}"></script>
+{% endblock %}
