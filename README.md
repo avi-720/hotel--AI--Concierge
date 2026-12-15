@@ -1,3 +1,4 @@
+
 # AI Hotel Concierge — Full-Stack Hospitality Platform
 
 A complete, production-ready **AI Hotel Concierge** web application built with **Django 5**, **MySQL 8**, **Google Agent Development Kit (Google ADK)**, and pure **HTML5 / CSS3 / Vanilla JavaScript**, packaged with **Docker**, **Docker Compose**, **Jenkins CI/CD**, and an **AWS Free Tier deployment architecture**.
@@ -176,3 +177,5 @@ python manage.py test
 
 3. **GitHub Webhook**:
    Add `https://<your-jenkins-host>/github-webhook/` in your GitHub repository settings to trigger the `Jenkinsfile` pipeline automatically on every push.
+=======
+# hotel--AI--Concierge
