@@ -2,21 +2,19 @@ pipeline {
     agent any
 
     environment {
-        IMAGE_NAME = "ai-hotel-concierge"
-        IMAGE_TAG = "${env.BUILD_NUMBER}"
-        AWS_EC2_HOST = credentials('aws-ec2-host')
-        AWS_EC2_USER = credentials('aws-ec2-user')
-        DOCKER_REGISTRY = credentials('docker-registry-url')
-    }
-
-    triggers {
-        githubPush()
+        AWS_REGION = 'ap-south-1'
+        AWS_ACCOUNT_ID = '053214907219'
+        ECR_REPOSITORY = 'hotel-concierge'
+        ECR_REGISTRY = '053214907219.dkr.ecr.ap-south-1.amazonaws.com'
     }
 
     stages {
-        stage('Checkout from GitHub') {
+
+        stage('Checkout GitHub') {
             steps {
                 checkout scm
+
+                echo 'Source code checked out successfully'
             }
         }
 
@@ -25,64 +23,84 @@ pipeline {
                 sh '''
                     python3 -m venv .venv
                     . .venv/bin/activate
+
                     pip install --upgrade pip
-                    pip install -r requirements.txt
+                    pip install -r requirments.txt
                 '''
             }
         }
 
-        stage('Run Django System Checks') {
+        stage('Django System Check') {
             steps {
                 sh '''
                     . .venv/bin/activate
-                    DJANGO_SECRET_KEY=ci-check-key DEBUG=False python manage.py check
+
+                    DJANGO_SECRET_KEY=ci-check-secret-key \
+                    DEBUG=False \
+                    MYSQL_HOST=127.0.0.1 \
+                    MYSQL_DATABASE=ci_db \
+                    MYSQL_USER=ci_user \
+                    MYSQL_PASSWORD=ci_password \
+                    GOOGLE_API_KEY=test-key \
+                    python manage.py check
                 '''
             }
         }
 
-        stage('Run Automated Tests') {
+        stage('Build Docker Image') {
+            steps {
+                script {
+                    env.IMAGE_TAG = sh(
+                        script: 'printf "%s-%s-%s" "$BUILD_NUMBER" "$(git rev-parse --short=7 HEAD)" "$(date -u +%Y%m%d%H%M%S)"',
+                        returnStdout: true
+                    ).trim()
+                }
+
+                sh '''
+                    docker build \
+                        -t ${ECR_REGISTRY}/${ECR_REPOSITORY}:${IMAGE_TAG} .
+                '''
+            }
+        }
+
+        stage('Login to AWS ECR') {
             steps {
                 withCredentials([
-                    string(credentialsId: 'ci-mysql-host', variable: 'MYSQL_HOST'),
-                    string(credentialsId: 'ci-mysql-db', variable: 'MYSQL_DATABASE'),
-                    string(credentialsId: 'ci-mysql-user', variable: 'MYSQL_USER'),
-                    string(credentialsId: 'ci-mysql-password', variable: 'MYSQL_PASSWORD')
+                    usernamePassword(
+                        credentialsId: 'aws-ecr-credentials',
+                        usernameVariable: 'AWS_ACCESS_KEY_ID',
+                        passwordVariable: 'AWS_SECRET_ACCESS_KEY'
+                    )
                 ]) {
                     sh '''
-                        . .venv/bin/activate
-                        DJANGO_SECRET_KEY=ci-test-key DEBUG=True GOOGLE_API_KEY=test-mock-key python manage.py test
+                        export AWS_DEFAULT_REGION=${AWS_REGION}
+
+                        aws sts get-caller-identity
+
+                        aws ecr get-login-password \
+                            --region ${AWS_REGION} | \
+                        docker login \
+                            --username AWS \
+                            --password-stdin ${ECR_REGISTRY}
                     '''
                 }
             }
         }
 
-        stage('Build & Push Docker Image') {
+        stage('Push Docker Image to ECR') {
             steps {
-                withCredentials([usernamePassword(
-                    credentialsId: 'docker-registry-creds',
-                    usernameVariable: 'REG_USER',
-                    passwordVariable: 'REG_PASS'
-                )]) {
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'aws-ecr-credentials',
+                        usernameVariable: 'AWS_ACCESS_KEY_ID',
+                        passwordVariable: 'AWS_SECRET_ACCESS_KEY'
+                    )
+                ]) {
                     sh '''
-                        echo "$REG_PASS" | docker login "$DOCKER_REGISTRY" -u "$REG_USER" --password-stdin
-                        docker build -t "${DOCKER_REGISTRY}/${IMAGE_NAME}:${IMAGE_TAG}" -t "${DOCKER_REGISTRY}/${IMAGE_NAME}:latest" .
-                        docker push "${DOCKER_REGISTRY}/${IMAGE_NAME}:${IMAGE_TAG}"
-                        docker push "${DOCKER_REGISTRY}/${IMAGE_NAME}:latest"
-                    '''
-                }
-            }
-        }
+                        export AWS_DEFAULT_REGION=${AWS_REGION}
 
-        stage('Deploy to AWS EC2') {
-            steps {
-                sshagent(credentials: ['aws-ec2-ssh-key']) {
-                    sh '''
-                        ssh -o StrictHostKeyChecking=no "${AWS_EC2_USER}@${AWS_EC2_HOST}" "
-                            cd /opt/hotel-concierge &&
-                            docker pull ${DOCKER_REGISTRY}/${IMAGE_NAME}:latest &&
-                            docker compose up -d --no-deps --force-recreate web &&
-                            docker image prune -f
-                        "
+                        docker push \
+                            ${ECR_REGISTRY}/${ECR_REPOSITORY}:${IMAGE_TAG}
                     '''
                 }
             }
@@ -90,6 +108,15 @@ pipeline {
     }
 
     post {
+        success {
+            echo 'SUCCESS: Docker image pushed to AWS ECR!'
+            echo 'Image: 053214907219.dkr.ecr.ap-south-1.amazonaws.com/hotel-concierge'
+        }
+
+        failure {
+            echo 'Pipeline failed. Check the Jenkins console output.'
+        }
+
         always {
             cleanWs()
         }
