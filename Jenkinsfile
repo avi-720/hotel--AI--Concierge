@@ -1,6 +1,11 @@
 pipeline {
     agent any
 
+    options {
+        skipDefaultCheckout(true)
+        timestamps()
+    }
+
     environment {
         AWS_REGION = 'ap-south-1'
         AWS_ACCOUNT_ID = '053214907219'
@@ -13,7 +18,6 @@ pipeline {
         stage('Checkout GitHub') {
             steps {
                 checkout scm
-
                 echo 'Source code checked out successfully'
             }
         }
@@ -23,7 +27,6 @@ pipeline {
                 sh '''
                     python3 -m venv .venv
                     . .venv/bin/activate
-
                     pip install --upgrade pip
                     pip install -r requirments.txt
                 '''
@@ -51,7 +54,7 @@ pipeline {
             steps {
                 script {
                     env.IMAGE_TAG = sh(
-                        script: 'printf "%s-%s-%s" "$BUILD_NUMBER" "$(git rev-parse --short=7 HEAD)" "$(date -u +%Y%m%d%H%M%S)"',
+                        script: 'printf "%s-%s" "$BUILD_NUMBER" "$(git rev-parse --short=7 HEAD)"',
                         returnStdout: true
                     ).trim()
                 }
@@ -110,7 +113,7 @@ pipeline {
     post {
         success {
             echo 'SUCCESS: Docker image pushed to AWS ECR!'
-            echo 'Image: 053214907219.dkr.ecr.ap-south-1.amazonaws.com/hotel-concierge'
+            echo "Image: ${ECR_REGISTRY}/${ECR_REPOSITORY}:${IMAGE_TAG}"
         }
 
         failure {
