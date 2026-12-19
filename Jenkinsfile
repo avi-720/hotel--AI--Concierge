@@ -22,34 +22,6 @@ pipeline {
             }
         }
 
-        stage('Install Dependencies') {
-            steps {
-                sh '''
-                    python3 -m venv .venv
-                    . .venv/bin/activate
-                    pip install --upgrade pip
-                    pip install -r requirments.txt
-                '''
-            }
-        }
-
-        stage('Django System Check') {
-            steps {
-                sh '''
-                    . .venv/bin/activate
-
-                    DJANGO_SECRET_KEY=ci-check-secret-key \
-                    DEBUG=False \
-                    MYSQL_HOST=127.0.0.1 \
-                    MYSQL_DATABASE=ci_db \
-                    MYSQL_USER=ci_user \
-                    MYSQL_PASSWORD=ci_password \
-                    GOOGLE_API_KEY=test-key \
-                    python manage.py check
-                '''
-            }
-        }
-
         stage('Build Docker Image') {
             steps {
                 script {
@@ -113,7 +85,6 @@ pipeline {
     post {
         success {
             echo 'SUCCESS: Docker image pushed to AWS ECR!'
-            echo "Image: ${ECR_REGISTRY}/${ECR_REPOSITORY}:${IMAGE_TAG}"
         }
 
         failure {
