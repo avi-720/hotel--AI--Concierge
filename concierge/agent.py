@@ -53,7 +53,7 @@ def create_concierge_runner() -> Runner:
     if api_key and not os.environ.get("GOOGLE_API_KEY"):
         os.environ["GOOGLE_API_KEY"] = api_key
 
-    model_name = getattr(settings, "GOOGLE_MODEL", "") or os.environ.get("GOOGLE_MODEL", "gemini-2.5-flash")
+    model_name = getattr(settings, "GOOGLE_MODEL", "") or os.environ.get("GOOGLE_MODEL", "gemini-3.5-flash-lite")
 
     concierge_agent = Agent(
         name="aurelia_concierge_agent",

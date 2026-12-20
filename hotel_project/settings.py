@@ -133,5 +133,5 @@ X_FRAME_OPTIONS = "SAMEORIGIN"
 
 # Google ADK & Gemini Configuration
 GOOGLE_API_KEY = os.environ.get("GOOGLE_API_KEY", "")
-GOOGLE_MODEL = os.environ.get("GOOGLE_MODEL", "gemini-2.5-flash")
+GOOGLE_MODEL = os.environ.get("GOOGLE_MODEL", "gemini-3.5-flash-lite")
 CONCIERGE_RATE_LIMIT_PER_MINUTE = int(os.environ.get("CONCIERGE_RATE_LIMIT_PER_MINUTE", "20"))
