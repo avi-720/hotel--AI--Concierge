@@ -601,3 +601,48 @@ h1, h2, h3, .brand-logo, .footer-brand {
     grid-template-columns: 1fr;
   }
 }
+/* Hotel room background images */
+
+.room-visual {
+    background-image:
+        linear-gradient(
+            0deg,
+            rgba(8, 18, 35, 0.75),
+            rgba(8, 18, 35, 0.05)
+        ),
+        url("/static/images/room-standard.jpg");
+
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+}
+
+.room-visual[data-category="standard"] {
+    background-image:
+        linear-gradient(
+            0deg,
+            rgba(8, 18, 35, 0.75),
+            rgba(8, 18, 35, 0.05)
+        ),
+        url("/static/images/room-standard.jpg");
+}
+
+.room-visual[data-category="deluxe"] {
+    background-image:
+        linear-gradient(
+            0deg,
+            rgba(8, 18, 35, 0.75),
+            rgba(8, 18, 35, 0.05)
+        ),
+        url("/static/images/room-deluxe.jpg");
+}
+
+.room-visual[data-category="premium"] {
+    background-image:
+        linear-gradient(
+            0deg,
+            rgba(8, 18, 35, 0.75),
+            rgba(8, 18, 35, 0.05)
+        ),
+        url("/static/images/room-premium.jpg");
+}
